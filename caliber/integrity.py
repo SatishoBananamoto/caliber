@@ -34,7 +34,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Optional, TYPE_CHECKING
 
-from caliber.card import BUCKET_RANGES
+from caliber.card import BUCKET_RANGES, bucket_label
 
 if TYPE_CHECKING:
     from caliber.tracker import Prediction
@@ -214,10 +214,9 @@ def _mendel_test(
     """
     buckets: dict[str, list[tuple[float, int]]] = {}
     for f, o in zip(forecasts, outcomes):
-        for low, high, label in BUCKET_RANGES:
-            if low <= f <= high:
-                buckets.setdefault(label, []).append((f, o))
-                break
+        label = bucket_label(f)
+        if label is not None:
+            buckets.setdefault(label, []).append((f, o))
 
     chi2 = 0.0
     dof = 0
@@ -304,11 +303,10 @@ class IntegrityReport:
 
         # Confidence distribution shape over the standard buckets
         bucket_counts: list[int] = []
-        for low, high, _label in BUCKET_RANGES:
+        for _low, _high, label in BUCKET_RANGES:
             bucket_counts.append(
-                sum(1 for p in verified if low <= p.confidence <= high)
+                sum(1 for p in verified if bucket_label(p.confidence) == label)
             )
-        top_low, top_high, _ = BUCKET_RANGES[-1]
         report.top_bucket_share = bucket_counts[-1] / n
         nonzero = [c / n for c in bucket_counts if c > 0]
         entropy = -sum(p * math.log(p) for p in nonzero)

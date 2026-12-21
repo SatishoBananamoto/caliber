@@ -35,6 +35,20 @@ SIGNIFICANCE_MIN_N = 5
 ZONE_GAP_THRESHOLD = 0.10
 
 
+def bucket_label(confidence: float) -> Optional[str]:
+    """Return the bucket for a confidence, or None outside 0.50-0.99.
+
+    A bucket runs up to the start of the next one, so in-between values
+    such as 0.595 stay in "50-59" instead of falling between buckets.
+    """
+    if not BUCKET_RANGES[0][0] <= confidence <= BUCKET_RANGES[-1][1]:
+        return None
+    for low, _high, label in reversed(BUCKET_RANGES):
+        if confidence >= low:
+            return label
+    return None
+
+
 def _norm_cdf(x: float) -> float:
     """Standard normal CDF using math.erfc (no scipy needed)."""
     return 0.5 * math.erfc(-x / math.sqrt(2))
@@ -194,8 +208,8 @@ class TrustCard:
         mean_confidence = sum(p.confidence for p in verified) / len(verified)
 
         buckets: dict[str, BucketStats] = {}
-        for low, high, label in BUCKET_RANGES:
-            in_bucket = [p for p in verified if low <= p.confidence <= high]
+        for _low, _high, label in BUCKET_RANGES:
+            in_bucket = [p for p in verified if bucket_label(p.confidence) == label]
             bucket_correct = sum(1 for p in in_bucket if p.outcome)
             mean_conf = (
                 sum(p.confidence for p in in_bucket) / len(in_bucket)

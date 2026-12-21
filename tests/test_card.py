@@ -5,7 +5,9 @@ import pytest
 from datetime import datetime, timezone
 
 from caliber.tracker import TrustTracker, Prediction
-from caliber.card import TrustCard, BucketStats, DomainStats, BUCKET_RANGES
+from caliber.card import (
+    TrustCard, BucketStats, DomainStats, BUCKET_RANGES, bucket_label,
+)
 from caliber.storage import MemoryStorage
 
 
@@ -230,6 +232,34 @@ class TestTrustCard:
         assert card.total_verified == 36
         assert 0 < card.overall_accuracy < 1
         assert len(card.domains) <= 3
+
+
+class TestBucketLabel:
+    @pytest.mark.parametrize("confidence, label", [
+        (0.50, "50-59"), (0.59, "50-59"), (0.595, "50-59"), (0.5999, "50-59"),
+        (0.60, "60-69"), (0.695, "60-69"), (0.70, "70-79"), (0.795, "70-79"),
+        (0.80, "80-89"), (0.895, "80-89"), (0.90, "90-99"), (0.99, "90-99"),
+    ])
+    def test_every_valid_confidence_has_a_bucket(self, confidence, label):
+        assert bucket_label(confidence) == label
+
+    def test_outside_the_valid_range(self):
+        assert bucket_label(0.49) is None
+        assert bucket_label(1.0) is None
+
+    def test_whole_percentages_have_a_bucket(self):
+        for percent in range(50, 100):
+            low = int(bucket_label(percent / 100).split("-")[0])
+            assert low <= percent <= low + 9
+
+    def test_card_counts_in_between_confidences(self):
+        """59.5% used to fall between 50-59 and 60-69 and vanish."""
+        tracker = TrustTracker("between", storage=MemoryStorage())
+        for i in range(20):
+            tracker.add_completed(f"claim {i}", 0.595, "x", correct=False)
+        card = tracker.generate_card()
+        assert sum(b.predictions for b in card.confidence_buckets.values()) == 20
+        assert card.danger_zones == ["50-59"]
 
 
 class TestBucketSignificance:

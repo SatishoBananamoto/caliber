@@ -264,3 +264,19 @@ class TestSerialization:
         text = report.summary()
         assert "No gaming signatures" in text
         assert "⚠" not in text
+
+
+def test_in_between_confidences_are_counted():
+    """89.5% belongs to 80-89, so the bucket shares still cover every row."""
+    from caliber.storage import MemoryStorage
+    from caliber.tracker import TrustTracker
+
+    tracker = TrustTracker("between", storage=MemoryStorage())
+    for i in range(10):
+        tracker.add_completed(f"claim {i}", 0.895, "x", correct=True)
+    for i in range(10):
+        tracker.add_completed(f"other {i}", 0.95, "x", correct=True)
+    report = IntegrityReport.from_predictions("between", tracker.verified)
+    assert report.top_bucket_share == 0.5
+    # Two equally full buckets out of five: ln(2) / ln(5)
+    assert abs(report.confidence_entropy - 0.4307) < 1e-3
