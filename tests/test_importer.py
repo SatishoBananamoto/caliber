@@ -65,6 +65,32 @@ class TestImportCalibrateMd:
         assert p2.confidence == 0.70
         assert p2.outcome is False
 
+    def test_reimport_adds_only_new_entries(self, tmp_path):
+        """A growing CALIBRATE.md can be imported again after each session."""
+        md_file = tmp_path / "CALIBRATE.md"
+        md_file.write_text(SAMPLE_CALIBRATE_MD)
+        tracker = TrustTracker("test", storage=MemoryStorage())
+        assert import_calibrate_md(md_file, tracker) == 2
+        assert import_calibrate_md(md_file, tracker) == 0
+
+        # The pending entry is resolved later, then the file is imported again.
+        md_file.write_text(SAMPLE_CALIBRATE_MD.replace("_pending_", "correct"))
+        assert import_calibrate_md(md_file, tracker) == 1
+        assert len(tracker.verified) == 3
+
+    def test_reimport_does_not_overwrite_an_outcome(self, tmp_path):
+        md_file = tmp_path / "CALIBRATE.md"
+        md_file.write_text(SAMPLE_CALIBRATE_MD)
+        tracker = TrustTracker("test", storage=MemoryStorage())
+        import_calibrate_md(md_file, tracker)
+
+        md_file.write_text(
+            SAMPLE_CALIBRATE_MD.replace("**Result:** incorrect", "**Result:** correct")
+        )
+        with pytest.raises(ValueError, match="P-002"):
+            import_calibrate_md(md_file, tracker)
+        assert tracker.get("P-002").outcome is False
+
     def test_skips_pending(self, tmp_path):
         md_file = tmp_path / "CALIBRATE.md"
         md_file.write_text(SAMPLE_CALIBRATE_MD)

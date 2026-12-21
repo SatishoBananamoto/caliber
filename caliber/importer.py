@@ -22,8 +22,13 @@ def import_calibrate_md(
 ) -> int:
     """Import predictions from a CALIBRATE.md-format file.
 
-    Returns the number of predictions imported.
+    Entries already in the tracker with the same details are skipped, so a
+    growing file can be imported again. An entry whose ID is already recorded
+    with different details raises ValueError: outcomes are never overwritten.
+
+    Returns the number of new predictions imported.
     """
+    recorded = {p.id: p for p in tracker.predictions}
     text = Path(path).read_text()
     count = 0
 
@@ -53,12 +58,27 @@ def import_calibrate_md(
         if result == "_pending_":
             continue
 
+        claim = claim_match.group(1).strip()
+        confidence = int(conf_match.group(1)) / 100
+        correct = result == "correct"
+
+        existing = recorded.get(pid)
+        if existing is not None:
+            if (
+                existing.claim, existing.confidence, existing.domain, existing.outcome
+            ) == (claim, confidence, domain, correct):
+                continue
+            raise ValueError(
+                f"{pid} is already recorded with different details; "
+                "recorded predictions are not overwritten"
+            )
+
         ts = datetime.strptime(date_str, "%Y-%m-%d").replace(tzinfo=timezone.utc)
         tracker.add_completed(
-            claim=claim_match.group(1).strip(),
-            confidence=int(conf_match.group(1)) / 100,
+            claim=claim,
+            confidence=confidence,
             domain=domain,
-            correct=(result == "correct"),
+            correct=correct,
             timestamp=ts,
             notes=notes_match.group(1).strip() if notes_match else None,
             prediction_id=pid,
