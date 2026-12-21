@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.11", "3.12"]
+        python-version: ["3.10", "3.11", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -14,6 +14,19 @@ jobs:
       - run: python -m pip install -U pip
       - run: python -m pip install -e ".[dev]"
       - run: python -m pytest tests/ -q
+
+  # The mcp library needs Python 3.10+, so 3.9 is tested without the MCP server.
+  # ubuntu-latest no longer offers Python 3.9.
+  test-python-3-9:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - run: python -m pip install -U pip
+      - run: python -m pip install -e . "pytest>=8.0"
+      - run: python -m pytest tests/ -q --ignore=tests/test_mcp_server.py
 
   # Build the package and test what people will install, not the checkout.
   package:

@@ -142,7 +142,8 @@ this caveat.
 
 ## 9. Use MCP From An Agent
 
-Install the optional extra first: `pip install caliber-trust[mcp]`.
+Install the optional extra first: `pip install caliber-trust[mcp]`. It needs
+Python 3.10 or newer.
 
 Print the MCP config snippet:
 

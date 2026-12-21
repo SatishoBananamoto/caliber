@@ -21,7 +21,10 @@ A Trust Card answers:
 pip install caliber-trust
 ```
 
-For the optional MCP server, so an agent can record predictions as tools:
+Caliber needs Python 3.9 or newer.
+
+For the optional MCP server, so an agent can record predictions as tools
+(needs Python 3.10 or newer, because the `mcp` library does):
 
 ```bash
 pip install caliber-trust[mcp]
@@ -186,7 +189,7 @@ This is alpha software. The statistical tests are advisory, not a formal audit.
 
 ## MCP server
 
-After `pip install caliber-trust[mcp]`:
+After `pip install caliber-trust[mcp]` (Python 3.10 or newer):
 
 ```bash
 python -m caliber.mcp_server
