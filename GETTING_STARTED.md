@@ -126,6 +126,9 @@ caliber -a "$AGENT_NAME" import CALIBRATE.md
 caliber -a "$AGENT_NAME" card
 ```
 
+You can import the same file again after adding entries. Entries that are
+already recorded are skipped.
+
 CSV imports are also supported with columns:
 
 ```text

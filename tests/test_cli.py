@@ -1,9 +1,11 @@
 """Tests for caliber CLI commands."""
 
 import json
+from importlib.metadata import version
 
 from click.testing import CliRunner
 
+from caliber import __version__
 from caliber.cli import cli
 
 
@@ -365,8 +367,13 @@ def test_version_option():
     runner = CliRunner()
     result = runner.invoke(cli, ["--version"])
     assert result.exit_code == 0
-    assert "0.2.0" in result.output
+    assert __version__ in result.output
     assert "Traceback" not in result.output
+
+
+def test_version_matches_the_installed_package():
+    """pyproject.toml and caliber.__version__ are bumped together."""
+    assert version("caliber-trust") == __version__
 
 
 def test_predict_rejects_low_confidence_cleanly(tmp_path):

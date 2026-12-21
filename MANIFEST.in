@@ -1,3 +1,4 @@
+include CHANGELOG.md
 include GETTING_STARTED.md
 include LICENSE
 include README.md
