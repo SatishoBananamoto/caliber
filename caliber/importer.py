@@ -9,11 +9,18 @@ from __future__ import annotations
 
 import csv
 import re
+import warnings
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-from caliber.tracker import TrustTracker
+from caliber.tracker import TrustTracker, _validate_confidence
+
+# "1.0" and "0.0" are what spreadsheets write for 1 and 0 when a column has blanks.
+_CSV_RESULTS = {
+    **dict.fromkeys(("true", "yes", "y", "1", "1.0", "correct"), True),
+    **dict.fromkeys(("false", "no", "n", "0", "0.0", "incorrect"), False),
+}
 
 
 def import_calibrate_md(
@@ -96,10 +103,17 @@ def import_csv(
 
     Expected columns: claim,confidence,domain,correct[,notes]
     Confidence can be 0.50-0.99 or 50-99.
-    Correct should be "true"/"false"/"yes"/"no"/"1"/"0".
+    Correct should be "true"/"false", "yes"/"no", "y"/"n", "1"/"0" or
+    "correct"/"incorrect".
+
+    Rows with an empty result are skipped, with a UserWarning naming them.
+    Any other problem raises ValueError and imports nothing.
+
+    Returns the number of predictions imported.
     """
     required = ("claim", "confidence", "domain", "correct")
-    count = 0
+    completed = []
+    no_result = []
     with open(path, newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         if reader.fieldnames is None or any(
@@ -125,16 +139,43 @@ def import_csv(
                     f"CSV row {row_number}: claim and domain are required"
                 )
 
-            correct_str = (row.get("correct") or "").strip().lower()
-            correct = correct_str in ("true", "yes", "1", "correct")
+            try:
+                conf = _validate_confidence(conf)
+            except ValueError as exc:
+                raise ValueError(f"CSV row {row_number}: {exc}") from exc
 
-            tracker.add_completed(
-                claim=claim,
-                confidence=conf,
-                domain=domain,
-                correct=correct,
-                notes=(row.get("notes") or "").strip() or None,
+            result = (row.get("correct") or "").strip()
+            if not result:
+                no_result.append(row_number)
+                continue
+            if result.lower() not in _CSV_RESULTS:
+                raise ValueError(
+                    f"CSV row {row_number}: correct must be true/false, yes/no, "
+                    f"1/0 or correct/incorrect, got {result!r}"
+                )
+
+            completed.append(
+                dict(
+                    claim=claim,
+                    confidence=conf,
+                    domain=domain,
+                    correct=_CSV_RESULTS[result.lower()],
+                    notes=(row.get("notes") or "").strip() or None,
+                )
             )
-            count += 1
 
-    return count
+    # Save only after every row has been checked, so fixing a bad row and
+    # importing again does not record the earlier rows twice.
+    for prediction in completed:
+        tracker.add_completed(**prediction)
+
+    if no_result:
+        rows = ", ".join(map(str, no_result[:10])) + (", ..." if no_result[10:] else "")
+        warnings.warn(
+            f"1 CSV row has no result and was not imported (row {rows})"
+            if len(no_result) == 1
+            else f"{len(no_result)} CSV rows have no result and were not imported "
+            f"(rows {rows})",
+            stacklevel=2,
+        )
+    return len(completed)

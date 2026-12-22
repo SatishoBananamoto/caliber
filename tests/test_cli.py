@@ -499,3 +499,17 @@ def test_predict_duplicate_id_is_clean_error(tmp_path):
     assert second.exit_code != 0
     assert "Traceback" not in second.output
     assert "already exists" in second.output
+
+
+def test_import_command_reports_csv_rows_without_a_result(tmp_path):
+    source = tmp_path / "data.csv"
+    source.write_text("claim,confidence,domain,correct\na,80,x,yes\nb,80,x,\n")
+
+    result = CliRunner().invoke(
+        cli, ["--agent", "a", "--store", str(tmp_path), "import", str(source)]
+    )
+
+    assert result.exit_code == 0
+    assert "Imported 1 predictions" in result.output
+    assert "1 CSV row has no result" in result.output
+    assert "row 3" in result.output

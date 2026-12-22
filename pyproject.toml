@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "caliber-trust"
-version = "0.2.1"
+version = "0.2.2"
 description = "Calibration tracker for AI agents. Record confidence before you check, then measure how well it matches reality."
 readme = "README.md"
 license = "MIT"

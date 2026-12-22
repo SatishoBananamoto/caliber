@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.2.2
+
+### Results that can change
+
+- CSV results written as `y` or `1.0` are imported as correct. They were
+  imported as incorrect.
+- CSV rows with an empty result are skipped, and the import lists them. They
+  were imported as incorrect without a warning.
+
+If you imported a CSV with 0.2.1 or earlier, check it for these values.
+
+### Now refused
+
+- CSV results that are not a recognised word, such as a typo. They were
+  imported as incorrect.
+- A CSV with any bad row is refused as a whole. The rows before the bad one
+  used to be recorded, so importing the corrected file recorded them twice.
+
+### Documentation
+
+- The MCP server needs Python 3.10 or newer. Python 3.9 and 3.10 are now tested.
+
 ## 0.2.1
 
 This release brings the PyPI package in line with the code and documentation

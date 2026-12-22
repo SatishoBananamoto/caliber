@@ -137,3 +137,49 @@ class TestImportCsv:
         tracker = TrustTracker("test", storage=MemoryStorage())
         import_csv(csv_file, tracker)
         assert tracker.predictions[0].confidence == 0.85
+
+    @pytest.mark.parametrize(
+        "text, expected",
+        [
+            ("true", True), ("Yes", True), ("y", True), ("1", True), ("1.0", True),
+            ("correct", True), ("false", False), ("No", False), ("n", False),
+            ("0", False), ("0.0", False), ("incorrect", False),
+        ],
+    )
+    def test_result_words(self, tmp_path, text, expected):
+        csv_file = tmp_path / "data.csv"
+        csv_file.write_text(f"claim,confidence,domain,correct\nc,80,x,{text}\n")
+
+        tracker = TrustTracker("test", storage=MemoryStorage())
+        assert import_csv(csv_file, tracker) == 1
+        assert tracker.predictions[0].outcome is expected
+
+    def test_rows_without_a_result_are_skipped_and_reported(self, tmp_path):
+        csv_file = tmp_path / "data.csv"
+        csv_file.write_text(
+            "claim,confidence,domain,correct\na,80,x,yes\nb,80,x,\nc,80,x\nd,80,x,no\n"
+        )
+
+        tracker = TrustTracker("test", storage=MemoryStorage())
+        with pytest.warns(UserWarning, match=r"2 CSV rows .*rows 3, 4"):
+            count = import_csv(csv_file, tracker)
+        assert count == 2
+        assert {p.claim: p.outcome for p in tracker.predictions} == {"a": True, "d": False}
+
+    @pytest.mark.parametrize(
+        "bad_row, message",
+        [
+            ("b,80,x,ture", "row 3: correct must be"),
+            ("b,abc,x,yes", "row 3: confidence must be a number"),
+            ("b,30,x,yes", "row 3: confidence must be between"),
+            ("b,80,,yes", "row 3: claim and domain are required"),
+        ],
+    )
+    def test_a_bad_row_imports_nothing(self, tmp_path, bad_row, message):
+        csv_file = tmp_path / "data.csv"
+        csv_file.write_text(f"claim,confidence,domain,correct\na,80,x,yes\n{bad_row}\n")
+
+        tracker = TrustTracker("test", storage=MemoryStorage())
+        with pytest.raises(ValueError, match=message):
+            import_csv(csv_file, tracker)
+        assert tracker.predictions == []

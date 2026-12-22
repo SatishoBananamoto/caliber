@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import sys
+import warnings
 from urllib.parse import urlencode
 from datetime import datetime, timezone
 from pathlib import Path
@@ -263,7 +264,11 @@ def import_data(ctx, file_path: str, fmt: str):
         if fmt == "md":
             count = import_calibrate_md(file_path, tracker)
         else:
-            count = import_csv(file_path, tracker)
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                count = import_csv(file_path, tracker)
+            for warning in caught:
+                click.echo(f"Warning: {warning.message}", err=True)
     except (ValueError, KeyError, OSError) as exc:
         raise click.ClickException(str(exc)) from exc
 

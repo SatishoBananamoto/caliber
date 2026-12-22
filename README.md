@@ -181,7 +181,7 @@ caliber started as a way to track an agent's own predictions during hands-on wor
 
 ## Status
 
-- **v0.2.1** (current): tracker, CLI, MCP server, Trust Cards, import, trajectory, and gaming-signature detection (`caliber integrity`).
+- **v0.2.2** (current): tracker, CLI, MCP server, Trust Cards, import, trajectory, and gaming-signature detection (`caliber integrity`).
 - What changed in each version is in [CHANGELOG.md](https://github.com/SatishoBananamoto/caliber/blob/main/CHANGELOG.md).
 - **Not shipped:** tamper-evident logs, cryptographic card verification, signed cards, and registry-style interchange.
 

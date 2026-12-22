@@ -135,6 +135,13 @@ CSV imports are also supported with columns:
 claim,confidence,domain,correct,notes
 ```
 
+`correct` is `true`/`false`, `yes`/`no`, `1`/`0` or `correct`/`incorrect`. Rows
+with no result yet are skipped, and the command lists them. If any other row
+has a problem, nothing is imported.
+
+CSV rows have no ID, so importing the same CSV again records its rows again.
+Put later results in a new file.
+
 Imported history will carry an UNWITNESSED_HISTORY note in integrity
 reports — the predictions arrived with their outcomes, so timing cannot be
 independently verified. Live predictions you make going forward do not have
